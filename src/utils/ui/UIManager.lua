@@ -1,5 +1,8 @@
 local UICreator = {};
 
+local Logger = getgenv().Logger;
+local luna_xyz_env = getgenv().luna_xyz_env;
+
 local HttpService = luna_xyz_env:GetService("HttpService");
 local Players = luna_xyz_env:GetService("Players");
 
@@ -92,7 +95,7 @@ function UICreator:CreateMainWindow(system_data)
 	local Window = luna_xyz_env.Library:CreateWindow({
 
 		Title = "luna.xyz";
-		Footer = ('Game: %s | Game Build: %s | Loader Build: %s | Made by 00._lxh'):format(luna_xyz_env.ScriptName, tostring(luna_xyz_env.versions[luna_xyz_env.ScriptLoader]), tostring(luna_xyz_env.versions["luna_xyz_loader"]));
+		Footer = ('Made by 00._lxh');
 
 		IconSize = UDim2.fromOffset(20, 20);
 		Icon = "rbxassetid://5012126105";
@@ -221,30 +224,6 @@ function UICreator:CreateMainWindow(system_data)
 	Logger.success("Home tab created.");
 	
 	----- || WATERMARK || -----
-	
-	local waterMark = luna_xyz_env.Library:AddDraggableLabel(('%s - luna.xyz | %s FPS | %s'):format(luna_xyz_env.ScriptName, "N/A", tostring(luna_xyz_env.versions[luna_xyz_env.ScriptLoader])));
-	local deltaTimesInterval, frame_count, current_fps, lastUpdated, updateInterval = 0, 0, 0, os.clock(), 0.3;
-	
-	pcall(function()
-		luna_xyz_env.Maid:GiveTask(RunService.RenderStepped:Connect(function(delta)
-			
-			deltaTimesInterval += delta;
-			frame_count += 1;
-			
-			local current_time = os.clock();
-
-			if (current_time - lastUpdated) >= updateInterval then
-
-				current_fps = frame_count / deltaTimesInterval;
-				deltaTimesInterval, frame_count = 0, 0; lastUpdated = current_time;
-			end;
-			
-			waterMark:SetText(('%s - luna.xyz | %.1f FPS | %s'):format(luna_xyz_env.ScriptName, current_fps, tostring(luna_xyz_env.versions[luna_xyz_env.ScriptLoader])));
-		end));
-	end);
-
-	luna_xyz_env.waterMark = waterMark;
-	luna_xyz_env.waterMark:SetVisible(true);
 
 	----- || UNLOAD HANDLER || -----
 
@@ -270,7 +249,7 @@ function UICreator:CreateKeyWindow(__callback)
 	local Window = luna_xyz_env.Library:CreateWindow({
 
 		Title = "luna.xyz";
-		Footer = ('Game: %s | Game Build: %s | Loader Build: %s | Made by 00._lxh'):format(luna_xyz_env.ScriptName, tostring(luna_xyz_env.versions[luna_xyz_env.ScriptLoader]), tostring(luna_xyz_env.versions["luna_xyz_loader"]));
+		Footer = ('Made by 00._lxh');
 
 		IconSize = UDim2.fromOffset(20, 20);
 		Icon = "rbxassetid://5012126105";
