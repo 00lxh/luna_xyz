@@ -99,6 +99,12 @@ function luna_xyz_env:GetRoot(player)
 	return character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso");
 end;
 
+function luna_xyz_env:GetHumanoid(player)
+
+	local character = luna_xyz_env:GetCharacter(player);
+	return character:FindFirstChildOfClass("Humanoid");
+end;
+
 function luna_xyz_env:GetMousePosition()
 
 	if UserInputService.TouchEnabled then return Vector2.new(current_camera.ViewportSize.X / 2, current_camera.ViewportSize.Y / 2); end;
