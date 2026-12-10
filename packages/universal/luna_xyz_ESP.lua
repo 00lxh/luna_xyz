@@ -536,7 +536,7 @@ function ObjMethods:_Update()
 	if highlightOn then
 
 		self:SetProperty(hl, "Adornee", self.Model); self:SetProperty(hl, "DepthMode", highlightConfig.DepthMode);
-		self:SetProperty(hl, "FillColor", self.FillColor or baseColor); self:SetProperty(hl, "OutlineColor", self.OutlineColor or baseColor);
+		self:SetProperty(hl, "FillColor", rb or self.FillColor or baseColor); self:SetProperty(hl, "OutlineColor", rb or self.OutlineColor or baseColor);
 		self:SetProperty(hl, "FillTransparency", self.FillTransparency); self:SetProperty(hl, "OutlineTransparency", self.OutlineTransparency);
 
 	else
@@ -747,7 +747,7 @@ function ObjMethods:_Update()
 				
 				from = userInputService:GetMouseLocation();
 
-			elseif self.From == "Top" then from = Vector2.new(Center.X, 0); elseif self.From == "Bottom" then
+			elseif self.From == "Top" then from = Vector2.new(Center.X, 0); else
 				
 				from = Vector2.new(Center.X, Viewport.Y);
 			end;
