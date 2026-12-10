@@ -98,14 +98,10 @@ local TextFormats = {
 
 local luna_xyz_ESP = {
 
-	Visible = true; ScaleText = true;
-	Rainbow = false; RainbowSpeed = 1;
+	Visible = true; ScaleText = true; Rainbow = false; RainbowSpeed = 1; DistanceFormat = "[%d studs]";
 
-	Billboards = true; Distance = true; Tools = true;
-	Extras = true; Tracers = true; Box2D = true; Skeleton = true;
-
-	HealthBars = true; Arrows = true; Highlights = true;
-	DistanceFormat = "[%d studs]";
+	Highlights = true; Billboards = true; Distance = true; Tools = true; Extras = true;
+	HealthBars = true; Tracers = false; Box2D = false; Skeleton = false; Arrows = false;  
 
 	Defaults = {
 
@@ -113,19 +109,19 @@ local luna_xyz_ESP = {
 		ScaleReference = 150; MaxDistance = 5000; TextSize = 14; Padding = 2; PanelWidth = 150;
 
 		FillColor = Color3.new(1, 0, 0); OutlineColor = Color3.new(1, 1, 1);
-		FillTransparency = 0.5; OutlineTransparency = 0;
+		FillTransparency = 0.75; OutlineTransparency = 0;
 
 		Highlight = { Enabled = true; DepthMode = Enum.HighlightDepthMode.AlwaysOnTop };
-		Tracer = { Enabled = false; Color = nil; Thickness = 1; Origin = "Bottom"; }; -- Bottom / Center / Mouse
+		Tracer = { Enabled = false; Color = nil; Thickness = 1; From = "Bottom" };
 
 		Arrow = {
 
-			Enabled = false; Color = Color3.new(1, 1, 1); Size = 48; Radius = 200;
+			Enabled = false; Color = Color3.new(1, 1, 1); Size = 48; CenterOffset = 300;
 			Image = "http://www.roblox.com/asset/?id=16368985219"; RotationOffset = -90;
 		};
 
 		Box2D = { Enabled = true; Color = Color3.new(1, 1, 1); Thickness = 1; Filled = false; FillTransparency = 0.5; Outline = true; };
-		Skeleton = { Enabled = false; Color = Color3.new(1, 1, 1); Thickness = 1; }; HealthBar = { Enabled = false; Color = Color3.new(0, 1, 0); Thickness = 2; Side = "Left"; };
+		Skeleton = { Enabled = false; Color = Color3.new(1, 1, 1); Thickness = 1; }; HealthBar = { Enabled = false; Color = Color3.new(0, 1, 0); Thickness = 1; Side = "Left"; };
 	};
 };
 
@@ -326,7 +322,7 @@ end;
 function Methods:AttachExtra(obj)
 
 	self._ExtraOrder += 1;
-	
+
 	if obj.Instance then obj.Instance.LayoutOrder = self._ExtraOrder; obj.Instance.Parent = self:GetPanel(); end;
 	table.insert(self._Extras, obj);
 end
@@ -346,7 +342,7 @@ end;
 function Methods:WrapText(d, text, maxWidth)
 
 	local function fits(s)
-		
+
 		d.Text = s;
 		return d.TextBounds.X <= maxWidth;
 	end;
@@ -361,10 +357,10 @@ function Methods:WrapText(d, text, maxWidth)
 
 			local candidate = line == "" and word or (line .. " " .. word);
 			if fits(candidate) then line = candidate; continue; end;
-			
+
 			if line ~= "" then table.insert(lines, line); line = ""; end;
 			if fits(word) then line = word; continue; end;
-			
+
 			local chunk = "";
 
 			for ch in word:gmatch(utf8.charpattern) do
@@ -513,7 +509,7 @@ function ObjMethods:_Update()
 		if rv.Z < 0 then dir = -dir; end;
 		dir = dir.Magnitude > 1e-3 and dir.Unit or Vector2.new(0, -1);
 
-		local radius = math.min(ar.Radius, math.min(Viewport.X, Viewport.Y) / 2 - ar.Size / 2);
+		local radius = math.min(ar.CenterOffset, math.min(Viewport.X, Viewport.Y) / 2 - ar.Size / 2);
 		local size, position = ar.Size, Center + dir * radius;
 
 		self:SetProperty(arrow, "Size", UDim2.new(0, size, 0, size)); self:SetProperty(arrow, "Position", UDim2.fromOffset(position.X, position.Y));
@@ -540,13 +536,13 @@ function ObjMethods:_Update()
 	if highlightOn then
 
 		self:SetProperty(hl, "Adornee", self.Model); self:SetProperty(hl, "DepthMode", highlightConfig.DepthMode);
-		self:SetProperty(hl, "FillColor", rb or self.FillColor or self.Color); self:SetProperty(hl, "OutlineColor", rb or self.OutlineColor or self.Color);
+		self:SetProperty(hl, "FillColor", self.FillColor or baseColor); self:SetProperty(hl, "OutlineColor", self.OutlineColor or baseColor);
 		self:SetProperty(hl, "FillTransparency", self.FillTransparency); self:SetProperty(hl, "OutlineTransparency", self.OutlineTransparency);
 
 	else
 		self:SetProperty(hl, "Adornee", nil);
 	end;
-	
+
 	if not hasDrawing then return; end;
 	local topW, bottomW, bcf, bsize = self:GetBounds(root);
 
@@ -566,7 +562,7 @@ function ObjMethods:_Update()
 	end;
 
 	self._OffHidden = false;
-	
+
 	local scale = 1;
 
 	if luna_xyz_ESP.ScaleText and self.ScaleText ~= false then
@@ -588,9 +584,9 @@ function ObjMethods:_Update()
 
 					local raw = self:FormatText(extra.Template);
 					local sz, width = self:ScaleSize(extra.TextSize or self.TextSize, scale), extra.MaxWidth or self.PanelWidth;
-					
+
 					if raw ~= extra.LastRaw or sz ~= extra.LastSize or width ~= extra.LastWidth then
-						
+
 						extra.LastRaw, extra.LastSize, extra.LastWidth = raw, sz, width;
 						self:SetProperty(extra.Drawing, "Size", sz); self:SetProperty(extra.Drawing, "Text", (extra.Wrap ~= false) and self:WrapText(extra.Drawing, raw, width) or raw);
 					end;
@@ -622,12 +618,12 @@ function ObjMethods:_Update()
 		if self._Panel then
 
 			if hasImages then
-				
+
 				self:SetProperty(self._Layout, "Padding", UDim.new(0, self.Padding)); self:SetProperty(self._Panel, "Size", UDim2.fromOffset(self.PanelWidth, 0));
 				self:SetProperty(self._Panel, "Position", UDim2.fromOffset(px, cursorY)); self:SetProperty(self._Panel, "Visible", true);
-				
+
 			else
-				
+
 				self:SetProperty(self._Panel, "Visible", false);
 			end;
 		end;
@@ -747,9 +743,12 @@ function ObjMethods:_Update()
 
 		if Tracer then
 
-			if tr.Origin == "Center" then from = Center; elseif tr.Origin == "Mouse" then
+			if self.From == "Center" then from = Center; elseif self.From == "Mouse" then
+				
 				from = userInputService:GetMouseLocation();
-			else
+
+			elseif self.From == "Top" then from = Vector2.new(Center.X, 0); elseif self.From == "Bottom" then
+				
 				from = Vector2.new(Center.X, Viewport.Y);
 			end;
 
@@ -875,9 +874,9 @@ function ObjMethods:AddLabel(text, options)
 	assert(hasDrawing, "[luna.xyz ESP] Drawing library not available");
 
 	options = options or {}; local template = tostring(text);
-	
+
 	local drawing = self:Draw("Text", {
-		
+
 		Font = tonumber(options.Font) or 1; Outline = true;
 		Color = options.Color or self.Color; Size = options.TextSize or self.TextSize;
 	});
@@ -895,7 +894,7 @@ function ObjMethods:AddLabel(text, options)
 
 		assert(typeof(newText) == "string", ('Invalid argument #1 to "ESP_INSTANCE:SetText" (string expected, got %s)'):format(typeof(newText)));
 		assert(not self.Destroyed, "[luna.xyz ESP] Cannot modify an ESP instance that has been removed");
-		
+
 		obj.Template = newText; obj.LastRaw = nil;
 	end;
 
