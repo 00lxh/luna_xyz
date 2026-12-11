@@ -14,10 +14,8 @@ local luna_ui = hidden_ui:FindFirstChild("luna_ui") or Instance.new("ScreenGui",
 luna_ui.Name = "luna_ui"; luna_ui.DisplayOrder = 999;
 luna_ui.IgnoreGuiInset, luna_ui.ResetOnSpawn = true, false;
 
-local DEBUG_ENABLED = getgenv().luna_xyz_ESP_DEBUG == true;
-
-local debug_print = if DEBUG_ENABLED then (function(...) print("[luna.xyz ESP]", ...) end) else (function() end);
-local debug_warn  = if DEBUG_ENABLED then (function(...) warn("[luna.xyz ESP]", ...) end) else (function() end);
+local debug_print = function(...) if getgenv().luna_xyz_ESP_DEBUG == true then print("[luna.xyz ESP] -", ...); end; end;
+local debug_warn = function(...) if getgenv().luna_xyz_ESP_DEBUG == true then warn("[luna.xyz ESP] -", ...); end; end;
 
 ----- || SERVICES || -----
 
@@ -98,10 +96,10 @@ local TextFormats = {
 
 local luna_xyz_ESP = {
 
-	Visible = true; ScaleText = true; Rainbow = false; RainbowSpeed = 1; DistanceFormat = "[%d studs]";
+	Visible = true; ScaleText = true; Rainbow = false; RainbowSpeed = 1;
 
-	Highlights = true; Billboards = true; Distance = true; Tools = true; Extras = true;
-	HealthBars = true; Tracers = false; Box2D = false; Skeleton = false; Arrows = false;  
+	Highlights = true; Billboards = true; Distance = true; Tools = true; Extras = true; Box2D = true;
+	HealthBars = true; Tracers = false; Skeleton = false; Arrows = false; DistanceFormat = "[%d studs]";
 
 	Defaults = {
 
@@ -112,16 +110,16 @@ local luna_xyz_ESP = {
 		FillTransparency = 0.75; OutlineTransparency = 0;
 
 		Highlight = { Enabled = true; DepthMode = Enum.HighlightDepthMode.AlwaysOnTop };
-		Tracer = { Enabled = false; Color = nil; Thickness = 1; From = "Bottom" };
+		Tracer = { Enabled = false; Color = Color3.new(1, 1, 1); Thickness = 1; From = "Bottom"; };
 
 		Arrow = {
 
-			Enabled = false; Color = Color3.new(1, 1, 1); Size = 48; CenterOffset = 300;
+			Enabled = false; Color = Color3.new(1, 1, 1); Size = 48; CenterOffset = 200;
 			Image = "http://www.roblox.com/asset/?id=16368985219"; RotationOffset = -90;
 		};
 
-		Box2D = { Enabled = true; Color = Color3.new(1, 1, 1); Thickness = 1; Filled = false; FillTransparency = 0.5; Outline = true; };
-		Skeleton = { Enabled = false; Color = Color3.new(1, 1, 1); Thickness = 1; }; HealthBar = { Enabled = false; Color = Color3.new(0, 1, 0); Thickness = 1; Side = "Left"; };
+		Box2D = { Enabled = true; Color = Color3.new(1, 1, 1); Thickness = 1; Filled = false; FillTransparency = 0.75; Outline = true; };
+		Skeleton = { Enabled = false; Color = Color3.new(1, 1, 1); Thickness = 1; }; HealthBar = { Enabled = false; Color = Color3.new(0, 1, 0); Thickness = 2; Side = "Left"; };
 	};
 };
 
@@ -153,18 +151,24 @@ function Methods:Draw(class, nameOrProps, props)
 end;
 
 function Methods:SetProperty(obj, key, value)
+	
+	local success, result = xpcall(function()
+		
+		local cache = PropCache[obj];
+		if not cache then cache = {}; PropCache[obj] = cache; end;
 
-	local cache = PropCache[obj];
+		local stored = value == nil and {} or value;
+		if cache[key] == stored then return; end;
 
-	if not cache then
-		cache = {};PropCache[obj] = cache;
-	end;
+		cache[key] = stored; obj[key] = value;
+		return;
+		
+	end, function(err)
+		return debug.traceback(tostring(err), 2);
+	end);
 
-	local stored = value == nil and {} or value;
-	if cache[key] == stored then return false; end;
-
-	cache[key] = stored; obj[key] = value;
-	return true;
+	if not success then debug_warn(('SetProperty: Property error: %s'):format(tostring(result))); return; end;
+	return result;
 end;
 
 function Methods:CreateArrow(inst)
@@ -322,7 +326,7 @@ end;
 function Methods:AttachExtra(obj)
 
 	self._ExtraOrder += 1;
-
+	
 	if obj.Instance then obj.Instance.LayoutOrder = self._ExtraOrder; obj.Instance.Parent = self:GetPanel(); end;
 	table.insert(self._Extras, obj);
 end
@@ -342,7 +346,7 @@ end;
 function Methods:WrapText(d, text, maxWidth)
 
 	local function fits(s)
-
+		
 		d.Text = s;
 		return d.TextBounds.X <= maxWidth;
 	end;
@@ -357,10 +361,10 @@ function Methods:WrapText(d, text, maxWidth)
 
 			local candidate = line == "" and word or (line .. " " .. word);
 			if fits(candidate) then line = candidate; continue; end;
-
+			
 			if line ~= "" then table.insert(lines, line); line = ""; end;
 			if fits(word) then line = word; continue; end;
-
+			
 			local chunk = "";
 
 			for ch in word:gmatch(utf8.charpattern) do
@@ -536,13 +540,13 @@ function ObjMethods:_Update()
 	if highlightOn then
 
 		self:SetProperty(hl, "Adornee", self.Model); self:SetProperty(hl, "DepthMode", highlightConfig.DepthMode);
-		self:SetProperty(hl, "FillColor", rb or self.FillColor or baseColor); self:SetProperty(hl, "OutlineColor", rb or self.OutlineColor or baseColor);
+		self:SetProperty(hl, "FillColor", rb or self.FillColor or self.Color); self:SetProperty(hl, "OutlineColor", rb or self.OutlineColor or self.Color);
 		self:SetProperty(hl, "FillTransparency", self.FillTransparency); self:SetProperty(hl, "OutlineTransparency", self.OutlineTransparency);
 
 	else
 		self:SetProperty(hl, "Adornee", nil);
 	end;
-
+	
 	if not hasDrawing then return; end;
 	local topW, bottomW, bcf, bsize = self:GetBounds(root);
 
@@ -562,7 +566,7 @@ function ObjMethods:_Update()
 	end;
 
 	self._OffHidden = false;
-
+	
 	local scale = 1;
 
 	if luna_xyz_ESP.ScaleText and self.ScaleText ~= false then
@@ -584,9 +588,9 @@ function ObjMethods:_Update()
 
 					local raw = self:FormatText(extra.Template);
 					local sz, width = self:ScaleSize(extra.TextSize or self.TextSize, scale), extra.MaxWidth or self.PanelWidth;
-
+					
 					if raw ~= extra.LastRaw or sz ~= extra.LastSize or width ~= extra.LastWidth then
-
+						
 						extra.LastRaw, extra.LastSize, extra.LastWidth = raw, sz, width;
 						self:SetProperty(extra.Drawing, "Size", sz); self:SetProperty(extra.Drawing, "Text", (extra.Wrap ~= false) and self:WrapText(extra.Drawing, raw, width) or raw);
 					end;
@@ -618,12 +622,12 @@ function ObjMethods:_Update()
 		if self._Panel then
 
 			if hasImages then
-
+				
 				self:SetProperty(self._Layout, "Padding", UDim.new(0, self.Padding)); self:SetProperty(self._Panel, "Size", UDim2.fromOffset(self.PanelWidth, 0));
 				self:SetProperty(self._Panel, "Position", UDim2.fromOffset(px, cursorY)); self:SetProperty(self._Panel, "Visible", true);
-
+				
 			else
-
+				
 				self:SetProperty(self._Panel, "Visible", false);
 			end;
 		end;
@@ -743,12 +747,12 @@ function ObjMethods:_Update()
 
 		if Tracer then
 
-			if self.From == "Center" then from = Center; elseif self.From == "Mouse" then
-				
+			if tr.From == "Center" then from = Center; elseif tr.From == "Mouse" then
+
 				from = userInputService:GetMouseLocation();
 
-			elseif self.From == "Top" then from = Vector2.new(Center.X, 0); else
-				
+			elseif tr.From == "Top" then from = Vector2.new(Center.X, 0); else
+
 				from = Vector2.new(Center.X, Viewport.Y);
 			end;
 
@@ -813,12 +817,11 @@ function ObjMethods:_Update()
 	end;
 
 	local draws = self._d;
-	if not shownTracer then self:SetProperty(draws.Tracer, "Visible", false); end;
 
-	if not shownBox then self:SetProperty(draws.Box2D, "Visible", false); self:SetProperty(draws.Box2DOutline, "Visible", false); end;
-	if not shownHB then self:SetProperty(draws.HealthBar, "Visible", false); self:SetProperty(draws.HealthFill, "Visible", false); end;
-
-	if not shownSkel then self:HideSkeleton(1); end;
+	if not shownBox and draws.Box2D then self:SetProperty(draws.Box2D, "Visible", false); end; if not shownBox and draws.Box2DOutline then  self:SetProperty(draws.Box2DOutline, "Visible", false); end;
+	if not shownHB and draws.HealthBar then self:SetProperty(draws.HealthBar, "Visible", false); end; if not shownHB and draws.HealthFill then self:SetProperty(draws.HealthFill, "Visible", false); end;
+	
+	if not shownTracer and draws.Tracer then self:SetProperty(draws.Tracer, "Visible", false); end; if not shownSkel then self:HideSkeleton(1); end;
 end;
 
 function ObjMethods:Destroy()
@@ -874,9 +877,9 @@ function ObjMethods:AddLabel(text, options)
 	assert(hasDrawing, "[luna.xyz ESP] Drawing library not available");
 
 	options = options or {}; local template = tostring(text);
-
+	
 	local drawing = self:Draw("Text", {
-
+		
 		Font = tonumber(options.Font) or 1; Outline = true;
 		Color = options.Color or self.Color; Size = options.TextSize or self.TextSize;
 	});
@@ -894,7 +897,7 @@ function ObjMethods:AddLabel(text, options)
 
 		assert(typeof(newText) == "string", ('Invalid argument #1 to "ESP_INSTANCE:SetText" (string expected, got %s)'):format(typeof(newText)));
 		assert(not self.Destroyed, "[luna.xyz ESP] Cannot modify an ESP instance that has been removed");
-
+		
 		obj.Template = newText; obj.LastRaw = nil;
 	end;
 
@@ -1105,8 +1108,10 @@ function luna_xyz_ESP:AddObjectListener(parent, options)
 		if filter then
 
 			local success, result = pcall(filter, obj);
-
-			if not success or not result then return debug_warn(('AddObjectListener: Filter error for "%s", error: %s'):format(obj:GetFullName(), tostring(result))); end;
+			
+			if not success then return debug_warn(('AddObjectListener: Filter error for "%s", error: %s'):format(obj:GetFullName(), tostring(result))); end;
+			if result == false or result == nil then return; end;
+			
 			if typeof(result) == "table" then cloned_baseConfig = Methods:Merge(baseConfig, result); end;
 		end;
 
@@ -1115,6 +1120,7 @@ function luna_xyz_ESP:AddObjectListener(parent, options)
 
 		local success, err = pcall(luna_xyz_ESP.Add, luna_xyz_ESP, cloned_baseConfig);
 		if not success then return debug_warn(('AddObjectListener: Failed to register "%s", error: %s'):format(obj:GetFullName(), tostring(err))); end;
+		
 		return;
 	end;
 
@@ -1195,4 +1201,5 @@ end);
 getgenv().luna_xyz_ESP = luna_xyz_ESP;
 luna_xyz_ESP.Destroy = luna_xyz_ESP.Clear;
 
+getgenv().luna_xyz_ESP_DEBUG = true;
 return luna_xyz_ESP;
