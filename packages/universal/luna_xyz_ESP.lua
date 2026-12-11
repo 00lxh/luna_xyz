@@ -151,9 +151,9 @@ function Methods:Draw(class, nameOrProps, props)
 end;
 
 function Methods:SetProperty(obj, key, value)
-	
+
 	local success, result = xpcall(function()
-		
+
 		local cache = PropCache[obj];
 		if not cache then cache = {}; PropCache[obj] = cache; end;
 
@@ -162,7 +162,7 @@ function Methods:SetProperty(obj, key, value)
 
 		cache[key] = stored; obj[key] = value;
 		return;
-		
+
 	end, function(err)
 		return debug.traceback(tostring(err), 2);
 	end);
@@ -326,7 +326,7 @@ end;
 function Methods:AttachExtra(obj)
 
 	self._ExtraOrder += 1;
-	
+
 	if obj.Instance then obj.Instance.LayoutOrder = self._ExtraOrder; obj.Instance.Parent = self:GetPanel(); end;
 	table.insert(self._Extras, obj);
 end
@@ -346,7 +346,7 @@ end;
 function Methods:WrapText(d, text, maxWidth)
 
 	local function fits(s)
-		
+
 		d.Text = s;
 		return d.TextBounds.X <= maxWidth;
 	end;
@@ -361,10 +361,10 @@ function Methods:WrapText(d, text, maxWidth)
 
 			local candidate = line == "" and word or (line .. " " .. word);
 			if fits(candidate) then line = candidate; continue; end;
-			
+
 			if line ~= "" then table.insert(lines, line); line = ""; end;
 			if fits(word) then line = word; continue; end;
-			
+
 			local chunk = "";
 
 			for ch in word:gmatch(utf8.charpattern) do
@@ -546,7 +546,7 @@ function ObjMethods:_Update()
 	else
 		self:SetProperty(hl, "Adornee", nil);
 	end;
-	
+
 	if not hasDrawing then return; end;
 	local topW, bottomW, bcf, bsize = self:GetBounds(root);
 
@@ -566,7 +566,7 @@ function ObjMethods:_Update()
 	end;
 
 	self._OffHidden = false;
-	
+
 	local scale = 1;
 
 	if luna_xyz_ESP.ScaleText and self.ScaleText ~= false then
@@ -588,9 +588,9 @@ function ObjMethods:_Update()
 
 					local raw = self:FormatText(extra.Template);
 					local sz, width = self:ScaleSize(extra.TextSize or self.TextSize, scale), extra.MaxWidth or self.PanelWidth;
-					
+
 					if raw ~= extra.LastRaw or sz ~= extra.LastSize or width ~= extra.LastWidth then
-						
+
 						extra.LastRaw, extra.LastSize, extra.LastWidth = raw, sz, width;
 						self:SetProperty(extra.Drawing, "Size", sz); self:SetProperty(extra.Drawing, "Text", (extra.Wrap ~= false) and self:WrapText(extra.Drawing, raw, width) or raw);
 					end;
@@ -622,12 +622,12 @@ function ObjMethods:_Update()
 		if self._Panel then
 
 			if hasImages then
-				
+
 				self:SetProperty(self._Layout, "Padding", UDim.new(0, self.Padding)); self:SetProperty(self._Panel, "Size", UDim2.fromOffset(self.PanelWidth, 0));
 				self:SetProperty(self._Panel, "Position", UDim2.fromOffset(px, cursorY)); self:SetProperty(self._Panel, "Visible", true);
-				
+
 			else
-				
+
 				self:SetProperty(self._Panel, "Visible", false);
 			end;
 		end;
@@ -820,7 +820,7 @@ function ObjMethods:_Update()
 
 	if not shownBox and draws.Box2D then self:SetProperty(draws.Box2D, "Visible", false); end; if not shownBox and draws.Box2DOutline then  self:SetProperty(draws.Box2DOutline, "Visible", false); end;
 	if not shownHB and draws.HealthBar then self:SetProperty(draws.HealthBar, "Visible", false); end; if not shownHB and draws.HealthFill then self:SetProperty(draws.HealthFill, "Visible", false); end;
-	
+
 	if not shownTracer and draws.Tracer then self:SetProperty(draws.Tracer, "Visible", false); end; if not shownSkel then self:HideSkeleton(1); end;
 end;
 
@@ -877,9 +877,9 @@ function ObjMethods:AddLabel(text, options)
 	assert(hasDrawing, "[luna.xyz ESP] Drawing library not available");
 
 	options = options or {}; local template = tostring(text);
-	
+
 	local drawing = self:Draw("Text", {
-		
+
 		Font = tonumber(options.Font) or 1; Outline = true;
 		Color = options.Color or self.Color; Size = options.TextSize or self.TextSize;
 	});
@@ -897,7 +897,7 @@ function ObjMethods:AddLabel(text, options)
 
 		assert(typeof(newText) == "string", ('Invalid argument #1 to "ESP_INSTANCE:SetText" (string expected, got %s)'):format(typeof(newText)));
 		assert(not self.Destroyed, "[luna.xyz ESP] Cannot modify an ESP instance that has been removed");
-		
+
 		obj.Template = newText; obj.LastRaw = nil;
 	end;
 
@@ -1108,20 +1108,18 @@ function luna_xyz_ESP:AddObjectListener(parent, options)
 		if filter then
 
 			local success, result = pcall(filter, obj);
-			
+
 			if not success then return debug_warn(('AddObjectListener: Filter error for "%s", error: %s'):format(obj:GetFullName(), tostring(result))); end;
 			if result == false or result == nil then return; end;
-			
+
 			if typeof(result) == "table" then cloned_baseConfig = Methods:Merge(baseConfig, result); end;
 		end;
 
-		cloned_baseConfig = Methods:Merge(cloned_baseConfig, {});
-		cloned_baseConfig.Model = obj;
-
-		local success, err = pcall(luna_xyz_ESP.Add, luna_xyz_ESP, cloned_baseConfig);
-		if not success then return debug_warn(('AddObjectListener: Failed to register "%s", error: %s'):format(obj:GetFullName(), tostring(err))); end;
+		cloned_baseConfig = Methods:Merge(cloned_baseConfig, {}); cloned_baseConfig.Model = obj;
+		local success, data = pcall(luna_xyz_ESP.Add, luna_xyz_ESP, cloned_baseConfig);
 		
-		return;
+		if not success then return debug_warn(('AddObjectListener: Failed to register "%s", error: %s'):format(obj:GetFullName(), tostring(data))); end;
+		if options.callback and typeof(options.callback) == "function" then Methods:SafeCallback(options.callback, obj, data) end; return;
 	end;
 
 	local signal = scope == "children" and parent.ChildAdded or parent.DescendantAdded;
