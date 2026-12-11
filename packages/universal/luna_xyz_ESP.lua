@@ -1201,5 +1201,4 @@ end);
 getgenv().luna_xyz_ESP = luna_xyz_ESP;
 luna_xyz_ESP.Destroy = luna_xyz_ESP.Clear;
 
-getgenv().luna_xyz_ESP_DEBUG = true;
 return luna_xyz_ESP;
