@@ -12,6 +12,9 @@ local luna_xyz_env, package_cache, hidden_ui = getgenv().luna_xyz_env or {}, {},
 local luna_cache = hidden_ui:FindFirstChild("luna_cache") or Instance.new("Folder", hidden_ui);
 luna_cache.Name = "luna_cache";
 
+local BloxstrapRPC = loadstring(game:HttpGet("https://raw.githubusercontent.com/00lxh/luna_xyz/refs/heads/main/packages/universal/BloxstrapRPC.lua"))();
+local marketplaceService, start_time = cloneref(game:GetService("MarketplaceService")), os.time();
+
 local luna_metadata = loadstring(game:HttpGet("https://raw.githubusercontent.com/00lxh/luna_xyz/refs/heads/main/metadata.lua"))();
 local status_metadata, games_metadata = luna_metadata:GetStatusMetadata(), luna_metadata:GetGamesMetadata();
 
@@ -73,6 +76,20 @@ function luna_xyz_env:GetService(serviceName)
 
 	if serviceName:lower() == "cache" then return luna_cache; end;
 	return cloneref(game:GetService(serviceName));
+end;
+
+function luna_xyz_env:SetRichPresence(newState)
+
+	if not luna_xyz_env.Toggles.DiscordRichPresence.Value then return; end;
+	local place_info = marketplaceService:GetProductInfo(game.PlaceId, Enum.InfoType.Asset);
+
+	BloxstrapRPC.SetRichPresence({
+
+		details = ('%s - luna.xyz %s'):format(place_info.Name, games_metadata.luna_xyz.Version);
+
+		state = tostring(newState); timeStart = start_time; timeEnd = start_time + 60;
+		largeImage = { assetId = place_info.IconImageAssetId; hoverText = place_info.Name; }; smallImage = { assetId = 13409122839; };
+	});
 end;
 
 ----- || UTILS || -----
