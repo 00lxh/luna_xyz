@@ -5,8 +5,8 @@ local luna_xyz_env = getgenv().luna_xyz_env;
 
 ----- || SERVICES || -----
 
-local CacheFoler = luna_xyz_env:GetService("Cache");
-local games_metadata = luna_xyz_env.games_metadata;
+local luna_metadata = luna_xyz_env:LoadPackage("https://raw.githubusercontent.com/00lxh/luna_xyz/refs/heads/main/metadata.lua");
+local CacheFoler, games_metadata = luna_xyz_env:GetService("Cache"), luna_metadata:GetGamesMetadata();
 
 ----- || LIBRARIES || -----
 
@@ -98,8 +98,6 @@ function Notifications:Notify(options, _time)
 			Title = ('<b><font size="20">luna.xyz - %s</font></b>'):format(games_metadata.luna_xyz.Version);
 		});
 	end);
-	
-	print(success, data)
 
 	if success and data then
 
