@@ -98,6 +98,8 @@ function Notifications:Notify(options, _time)
 			Title = ('<b><font size="20">luna.xyz - %s</font></b>'):format(games_metadata.luna_xyz.Version);
 		});
 	end);
+	
+	print(success, data)
 
 	if success and data then
 
