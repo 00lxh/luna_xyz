@@ -79,17 +79,22 @@ function luna_xyz_env:GetService(serviceName)
 end;
 
 function luna_xyz_env:SetRichPresence(newState)
+	
+	task.spawn(function()
+		
+		repeat task.wait() until luna_xyz_env.Toggles and luna_xyz_env.Toggles.DiscordRichPresence;
+		
+		if not luna_xyz_env.Toggles.DiscordRichPresence.Value then return; end;
+		local place_info = marketplaceService:GetProductInfo(game.PlaceId, Enum.InfoType.Asset);
 
-	if not luna_xyz_env.Toggles.DiscordRichPresence.Value then return; end;
-	local place_info = marketplaceService:GetProductInfo(game.PlaceId, Enum.InfoType.Asset);
+		BloxstrapRPC.SetRichPresence({
 
-	BloxstrapRPC.SetRichPresence({
+			details = ('%s - luna.xyz %s'):format(place_info.Name, games_metadata.luna_xyz.Version);
 
-		details = ('%s - luna.xyz %s'):format(place_info.Name, games_metadata.luna_xyz.Version);
-
-		state = tostring(newState); timeStart = start_time; timeEnd = start_time + 60;
-		largeImage = { assetId = place_info.IconImageAssetId; hoverText = place_info.Name; }; smallImage = { assetId = 13409122839; };
-	});
+			state = tostring(newState); timeStart = start_time; timeEnd = start_time + 60;
+			largeImage = { assetId = place_info.IconImageAssetId; hoverText = place_info.Name; }; smallImage = { assetId = 5012126105; };
+		});
+	end);
 end;
 
 ----- || UTILS || -----
